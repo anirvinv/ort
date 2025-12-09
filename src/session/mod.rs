@@ -190,6 +190,21 @@ impl Session {
 			.collect()
 	}
 
+	// Concurrently use the same session for inference
+	pub fn run_immutable<'s, 'i, 'v: 'i, const N: usize>(&'s self, input_values: impl Into<SessionInputs<'i, 'v, N>>) -> Result<SessionOutputs<'s>> {
+		match input_values.into() {
+			SessionInputs::ValueSlice(input_values) => {
+				self.run_inner(self.inputs.iter().map(|input| input.name.as_str()).collect(), input_values.iter().collect(), None)
+			}
+			SessionInputs::ValueArray(input_values) => {
+				self.run_inner(self.inputs.iter().map(|input| input.name.as_str()).collect(), input_values.iter().collect(), None)
+			}
+			SessionInputs::ValueMap(input_values) => {
+				self.run_inner(input_values.iter().map(|(k, _)| k.as_ref()).collect(), input_values.iter().map(|(_, v)| v).collect(), None)
+			}
+		}
+	}
+
 	/// Run input data through the ONNX graph, performing inference.
 	///
 	/// See [`crate::inputs!`] for a convenient macro which will help you create your session inputs from `ndarray`s or
