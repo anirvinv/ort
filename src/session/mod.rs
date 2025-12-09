@@ -209,6 +209,37 @@ impl Session {
 	/// # }
 	/// ```
 	#[cfg(not(target_arch = "wasm32"))]
+	pub fn run_unsafe<'s, 'i, 'v: 'i, const N: usize>(&'s self, input_values: impl Into<SessionInputs<'i, 'v, N>>) -> Result<SessionOutputs<'s>> {
+		match input_values.into() {
+			SessionInputs::ValueSlice(input_values) => {
+				self.run_inner(self.inputs.iter().map(|input| input.name.as_str()).collect(), input_values.iter().collect(), None)
+			}
+			SessionInputs::ValueArray(input_values) => {
+				self.run_inner(self.inputs.iter().map(|input| input.name.as_str()).collect(), input_values.iter().collect(), None)
+			}
+			SessionInputs::ValueMap(input_values) => {
+				self.run_inner(input_values.iter().map(|(k, _)| k.as_ref()).collect(), input_values.iter().map(|(_, v)| v).collect(), None)
+			}
+		}
+	}
+
+	/// Run input data through the ONNX graph, performing inference.
+	///
+	/// See [`crate::inputs!`] for a convenient macro which will help you create your session inputs from `ndarray`s or
+	/// other data. You can also provide a `Vec`, array, or `HashMap` of [`Value`]s if you create your inputs
+	/// dynamically.
+	///
+	/// ```
+	/// # use std::sync::Arc;
+	/// # use ort::{session::{run_options::RunOptions, Session}, tensor::TensorElementType, value::{Value, ValueType, TensorRef}};
+	/// # fn main() -> ort::Result<()> {
+	/// let mut session = Session::builder()?.commit_from_file("tests/data/upsample.onnx")?;
+	/// let input = ndarray::Array4::<f32>::zeros((1, 64, 64, 3));
+	/// let outputs = session.run(ort::inputs![TensorRef::from_array_view(&input)?])?;
+	/// # 	Ok(())
+	/// # }
+	/// ```
+	#[cfg(not(target_arch = "wasm32"))]
 	pub fn run<'s, 'i, 'v: 'i, const N: usize>(&'s mut self, input_values: impl Into<SessionInputs<'i, 'v, N>>) -> Result<SessionOutputs<'s>> {
 		match input_values.into() {
 			SessionInputs::ValueSlice(input_values) => {
